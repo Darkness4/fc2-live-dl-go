@@ -30,13 +30,15 @@ RUN git clone https://github.com/tpoechtrager/osxcross.git \
   && curl -fsSL "https://github.com/joseluisq/macosx-sdks/releases/download/${OSX_VERSION}/MacOSX${OSX_VERSION}.sdk.tar.xz" -o "/work/osxcross/tarballs/MacOSX${OSX_VERSION}.sdk.tar.xz"
 
 WORKDIR /work/osxcross
-ARG OSX_VERSION_MIN="12"
+# Must be at least the minimum macOS supported by Go (Go 1.27 requires macOS 13).
+ARG OSX_VERSION_MIN="13"
 RUN UNATTENDED=yes OSX_VERSION_MIN=${OSX_VERSION_MIN} TARGET_DIR=/osxcross BUILD_FLAVOR=stable ./build.sh
 
 FROM alpine:3.22
 
-# Install go
-COPY --from=golang:1.26.5-alpine3.22 /usr/local/go/ /usr/local/go/
+# Install go. The toolchain is statically linked, so the alpine version of the
+# golang image does not have to match the alpine version of this image.
+COPY --from=docker.io/library/golang:1.27.5-alpine3.24 /usr/local/go/ /usr/local/go/
 ENV PATH="/usr/local/go/bin:${PATH}"
 
 # Setup crossdev
@@ -204,8 +206,6 @@ RUN wget -qO /tmp/ffmpeg.tar.gz https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERS
   --disable-doc \
   --disable-htmlpages \
   --disable-manpages \
-  --extra-ldflags="-target x86_64-apple-darwin${DARWIN_VERSION}" \
-  --extra-cflags="-target x86_64-apple-darwin${DARWIN_VERSION}" \
   --extra-ldflags="-fstack-protector" \
   --prefix=/osxcross/ffmpeg-x86_64 \
   && make -j$(nproc) \
@@ -351,8 +351,6 @@ RUN mkdir -p ffmpeg \
   --disable-doc \
   --disable-htmlpages \
   --disable-manpages \
-  --extra-ldflags="-target aarch64-apple-darwin${DARWIN_VERSION}" \
-  --extra-cflags="-target aarch64-apple-darwin${DARWIN_VERSION}" \
   --extra-ldflags="-fstack-protector" \
   --prefix=/osxcross/ffmpeg-aarch64 \
   && make -j$(nproc) \
