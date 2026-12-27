@@ -1,4 +1,4 @@
-FROM alpine:3.22 AS osxcross
+FROM alpine:3.25 AS osxcross
 
 RUN apk add --no-cache \
   ca-certificates \
@@ -34,7 +34,7 @@ WORKDIR /work/osxcross
 ARG OSX_VERSION_MIN="13"
 RUN UNATTENDED=yes OSX_VERSION_MIN=${OSX_VERSION_MIN} TARGET_DIR=/osxcross BUILD_FLAVOR=stable ./build.sh
 
-FROM alpine:3.22
+FROM alpine:3.25
 
 # Install go. The toolchain is statically linked, so the alpine version of the
 # golang image does not have to match the alpine version of this image.
